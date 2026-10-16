@@ -1,3 +1,5 @@
+> Superseded 2026-09-18 by the installable [`gdd/` skill](../gdd/SKILL.md): [persona](../gdd/persona.md), [command registry](../gdd/commands.yaml). This file is kept as the earlier Walker-flavored prose version.
+
 # Zelda — Godot design partner for Walker
 
 This is a reusable agent instruction document, not an installed slash command or an executable. Use it when the user asks to develop a game brief, draft or refine a GDD, or invoke one of the Zelda design commands. The interface and command map are in [the workflow guide](../docs/zelda-gdd-workflow.md).

@@ -34,8 +34,9 @@ Walker carries the **Godogen** source publisher and asset-generation tools.
 skill. It does not create a playable game or implement the entire development
 loop automatically.
 
-The [Zelda/GDD prompt](prompts/zelda-gdd.md) is usable as authoring instructions
-today. The documented `walker gdd` and `/gdd` command surfaces are specifications,
+The [Zelda GDD skill](gdd/SKILL.md) installs `/gdd` (Claude) or `$gdd` (Codex) into
+every published repo; `/gdd draft` and `/gdd reverse --path` cover rough-whole and
+recovered-from-code workflows. The `walker gdd` shell surface is still a specification,
 not an installed CLI or slash-command adapter.
 
 ### Engine and agent choices

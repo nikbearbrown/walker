@@ -1,0 +1,287 @@
+# Zelda GDD command registry. Single source of truth for help/list/show and
+# the phase-gate check. One entry per command; aliases resolve to the id.
+# Design commands: 30 · Walker additions: 5 · Navigation: 3
+
+phases:
+  vision: Vision
+  systems: Systems
+  world: World
+  scope: Scope
+  build: Build
+  refine: Refinement
+  walker: Walker additions
+  nav: Navigation
+
+gates:
+  vision: {signed_after: v4, required_by: [s1, s2, s3, s4]}
+  systems: {signed_after: s4, required_by: [w1, w2, w3]}
+  world: {signed_after: w3, required_by: [p1, p2, p3, p4]}
+  scope: {signed_after: p4, required_by: [g1, tasks]}
+
+commands:
+  - id: v1
+    aliases: [intake]
+    phase: vision
+    gate: none
+    output: "design/GAME-BRIEF.md"
+    spec: commands/v1.md
+    summary: "Vision intake. Nine questions, one at a time (interactive) or answered from the"
+  - id: v2
+    aliases: [pillars]
+    phase: vision
+    gate: none
+    output: "design/sections/03-pillars.md"
+    spec: commands/v2.md
+    summary: "3\u20134 design pillars. For each: name (2\u20134 words), player experience it protects,"
+  - id: v3
+    aliases: [loop]
+    phase: vision
+    gate: none
+    output: "design/sections/04-loop.md"
+    spec: commands/v3.md
+    summary: "Core loop at three scales"
+  - id: v4
+    aliases: [px]
+    phase: vision
+    gate: none
+    output: "design/sections/05-px-goals.md"
+    spec: commands/v4.md
+    summary: "5\u20138 Player Experience Goals, each with a stable ID (PX-01 \u2026)"
+  - id: s1
+    aliases: [mechanics]
+    phase: systems
+    gate: vision
+    output: "design/sections/06-mechanics.md"
+    spec: commands/s1.md
+    summary: "Each mechanic, with a stable ID (M-01 \u2026)"
+  - id: s2
+    aliases: [systems]
+    phase: systems
+    gate: vision
+    output: "design/sections/07-systems.md"
+    spec: commands/s2.md
+    summary: "Each system (S-01 \u2026): SYSTEM NAME/DOMAIN / THE DESIGN REASON / CORE VARIABLES"
+  - id: s3
+    aliases: [progression]
+    phase: systems
+    gate: vision
+    output: "design/sections/08-progression.md"
+    spec: commands/s3.md
+    summary: "Three curves: SKILL / RESOURCES / CHALLENGE"
+  - id: s4
+    aliases: [edge]
+    phase: systems
+    gate: vision
+    output: "design/sections/06b-edge-cases.md"
+    spec: commands/s4.md
+    summary: "Edge case audit: minimum 3 per mechanic and system"
+  - id: w1
+    aliases: [world]
+    phase: world
+    gate: systems
+    output: "design/sections/09-world.md"
+    spec: commands/w1.md
+    summary: "World as design artifact, not novel excerpt"
+  - id: w2
+    aliases: [narrative]
+    phase: world
+    gate: systems
+    output: "design/sections/10-narrative.md"
+    spec: commands/w2.md
+    summary: "NARRATIVE STRUCTURE: linear, branching, or emergent, with decision points,"
+  - id: w3
+    aliases: [characters]
+    phase: world
+    gate: systems
+    output: "design/sections/11-characters.md"
+    spec: commands/w3.md
+    summary: "Each character passes two tests: (1) what does it GIVE the player,"
+  - id: p1
+    aliases: [features]
+    phase: scope
+    gate: world
+    output: "design/sections/12-features.md"
+    spec: commands/p1.md
+    summary: "Feature list (F-01 \u2026) with priority tags: CORE / IMPORTANT / NICE-TO-HAVE /"
+  - id: p2
+    aliases: [outofscope]
+    phase: scope
+    gate: world
+    output: "design/sections/13-out-of-scope.md"
+    spec: commands/p2.md
+    summary: "Per item: FEATURE / REASON (budget-timeline, contradicts pillar, no PX Goal,"
+  - id: p3
+    aliases: [technical]
+    phase: scope
+    gate: world
+    output: "design/sections/14-technical.md"
+    spec: commands/p3.md
+    summary: "ENGINE / TOOLCHAIN (default Godot 4, typed GDScript, 2D greybox first; pin exact"
+  - id: p4
+    aliases: [risks]
+    phase: scope
+    gate: world
+    output: "design/sections/15-risks.md"
+    spec: commands/p4.md
+    summary: "Per risk (R-01 \u2026): NAME / CATEGORY (Technical, Design, Production, Scope,"
+  - id: p5
+    aliases: [openlog]
+    phase: scope
+    gate: none
+    output: "design/decisions.md"
+    spec: commands/p5.md
+    summary: "Open questions log. Per question: THE QUESTION / THE STAKES / DECISION DEADLINE /"
+  - id: g1
+    aliases: [fulldoc]
+    phase: build
+    gate: scope
+    output: "design/GDD.md"
+    spec: commands/g1.md
+    summary: "Completeness check, then compile. 16-section structure: metadata / vision summary /"
+  - id: g2
+    aliases: [critique]
+    phase: build
+    gate: none
+    output: "design/reviews/critique-<rev>.md"
+    spec: commands/g2.md
+    summary: "7 Failure Mode audit of the current `design/GDD.md`"
+  - id: g3
+    aliases: [onepager]
+    phase: build
+    gate: none
+    output: "design/ONE-PAGER.md"
+    spec: commands/g3.md
+    summary: "LOGLINE (25\u201330 words, no conjunctions) / PLAYER FANTASY / CORE LOOP (3\u20135 steps,"
+  - id: g4
+    aliases: [newmember]
+    phase: build
+    gate: none
+    output: "design/reviews/newmember-<rev>.md"
+    spec: commands/g4.md
+    summary: "New Team Member Test. For each role (designer, engineer, artist, QA): what can"
+  - id: tasks
+    aliases: []
+    phase: build
+    gate: scope
+    output: "design/TASKS.md"
+    spec: commands/tasks.md
+    summary: "Production task document. Six phases: Foundation \u2192 Core Loop Skeleton \u2192 Content"
+  - id: edu
+    aliases: []
+    phase: build
+    gate: none
+    output: "design/reviews/edu-audit-<rev>.md"
+    spec: commands/edu.md
+    summary: "Educational game audit. Activates only on explicit signal (learning, education,"
+  - id: logline
+    aliases: []
+    phase: refine
+    gate: none
+    output: "design/reviews/logline.md"
+    spec: commands/logline.md
+    summary: "Write or stress-test the logline. Score Clarity / Specificity / Conflict / Player"
+  - id: fantasy
+    aliases: []
+    phase: refine
+    gate: none
+    output: "design/reviews/fantasy.md"
+    spec: commands/fantasy.md
+    summary: "Define the player fantasy as who the player IS, not what they do"
+  - id: comparable
+    aliases: []
+    phase: refine
+    gate: none
+    output: "design/reviews/comparable.md"
+    spec: commands/comparable.md
+    summary: "\"[Game A]'s [specific element] meets [Game B]'s [specific element].\""
+  - id: looptest
+    aliases: []
+    phase: refine
+    gate: none
+    output: "design/reviews/looptest.md"
+    spec: commands/looptest.md
+    summary: "Four stress tests on the core loop: Abstraction (strip setting, still"
+  - id: scopecheck
+    aliases: []
+    phase: refine
+    gate: none
+    output: "design/reviews/scopecheck.md"
+    spec: commands/scopecheck.md
+    summary: "MoSCoW audit: MUST / SHOULD / COULD / WON'T HAVE. Must-Have must fit the timeline"
+  - id: failmodes
+    aliases: []
+    phase: refine
+    gate: none
+    output: "design/reviews/failmodes-<rev>.md"
+    spec: commands/failmodes.md
+    summary: "Quick 7 Failure Mode rating: PRESENT / ABSENT / PARTIAL per mode. Cite specific"
+  - id: changelog
+    aliases: []
+    phase: refine
+    gate: none
+    output: "design/CHANGELOG.md"
+    spec: commands/changelog.md
+    summary: "Append an entry. Required format: VERSION | DATE | AUTHOR / SECTIONS MODIFIED /"
+  - id: uiux
+    aliases: []
+    phase: refine
+    gate: none
+    output: "design/sections/16-uiux.md"
+    spec: commands/uiux.md
+    summary: "Interface classification: Diegetic / Non-Diegetic / Spatial / Meta, per element"
+  - id: reverse
+    aliases: [excavate, fromcode, recover]
+    phase: walker
+    gate: none
+    output: "design/GDD.md (+ IMPLEMENTATION-MAP.md, decisions.md)"
+    spec: commands/reverse.md
+    summary: "Reverse-engineer a GDD from an existing codebase. Zelda's original kit does not"
+  - id: draft
+    aliases: [rough, fulldraft]
+    phase: walker
+    gate: none
+    output: "design/GDD.md (+ sections/, decisions.md)"
+    spec: commands/draft.md
+    summary: "Rough full draft in one pass, for people who iterate on a whole document rather"
+  - id: deck
+    aliases: [slides]
+    phase: walker
+    gate: none
+    output: "design/DECK.html (+ design/diagrams/*.svg)"
+    spec: commands/deck.md
+    summary: "Slide deck for the current GDD, for people who review a design in a room rather"
+  - id: film
+    aliases: [video, reel]
+    phase: walker
+    gate: none
+    output: "<package>/youtube/claude-liam-<game>-gdd/ (+ -gdd-deck/)"
+    spec: commands/film.md
+    summary: "Hand the design package to the brutalist.art film pipeline. This command does"
+  - id: status
+    aliases: []
+    phase: walker
+    gate: none
+    output: "(chat only)"
+    spec: commands/status.md
+    summary: "Print `design/DESIGN-STATUS.json` in plain language: game id, mode (stepwise,"
+  - id: help
+    aliases: []
+    phase: nav
+    gate: none
+    output: "(chat only)"
+    spec: commands/help.md
+    summary: "Show the Zelda Welcome Menu: persona line, the two modes, the argument grammar,"
+  - id: list
+    aliases: []
+    phase: nav
+    gate: none
+    output: "(chat only)"
+    spec: commands/list.md
+    summary: "Compact registry dump: id, aliases, phase, gate, output path. Generated from"
+  - id: show
+    aliases: []
+    phase: nav
+    gate: none
+    output: "(chat only)"
+    spec: commands/show.md
+    summary: "`/gdd show <command>`: print that command's spec file, its required inputs, the"

@@ -2,6 +2,7 @@
 
 - Keep durable project status in `README.md`: what is built, what is left, and an asset table.
 - Generate visual assets with `${ASSET_SKILL_COMMAND}`. Confirm the spend with the user before the first paid generation.
+- Design lives in `design/` and is written by `${GDD_SKILL_COMMAND}`: `v1` for a brief, `draft` for a rough whole GDD, `reverse` to recover one from existing code, `status` to see where the project is. Build from `design/GDD.md` feature IDs, not from memory of the chat.
 - Read `${ENGINE_GUIDE_FILE}` for engine guidance: stack, project layout, how to run, and how to capture.
 
 ## Delivery

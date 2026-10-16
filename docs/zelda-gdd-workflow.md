@@ -1,6 +1,6 @@
 # Zelda / GDD — Walker design workflow
 
-Status: **authoring instructions and command specification**, September 10, 2026. No `walker` executable or installed `/gdd` adapter is provided by these documents. An agent can use [the Zelda prompt](../prompts/zelda-gdd.md) directly today. The existing `publish.sh` still installs only the asset-generation skill; it does not install Zelda.
+Status: **installable skill**, September 18, 2026. The `/gdd <command> [target] [silent]` surface is implemented by the [`gdd/` skill](../gdd/SKILL.md), which `publish.sh` installs into every generated game repo beside `asset-gen` (as `/gdd` for Claude, `$gdd` for Codex). The persona is the upstream Zelda in [gdd/persona.md](../gdd/persona.md); the command table below is generated from [gdd/commands.yaml](../gdd/commands.yaml). No `walker gdd` shell binary exists; that remains a future adapter.
 
 Start with the separate worked-example repository: [walker-jumpman brief](https://github.com/nikbearbrown/walker-jumpman/blob/main/GAME-BRIEF.md), [detailed GDD](https://github.com/nikbearbrown/walker-jumpman/blob/main/GDD.md), and [design status](https://github.com/nikbearbrown/walker-jumpman/blob/main/DESIGN-STATUS.json). Example files are not bundled with the framework.
 
@@ -19,9 +19,18 @@ Proposed command surfaces are `/gdd <command>` in an agent session and `walker g
 | Compilation/review | fulldoc/g1, critique/g2, onepager/g3, newmember/g4 | Sixteen-section GDD and targeted review |
 | Optional outputs | tasks, edu | Requested production tickets; opt-in educational audit |
 | Refinement | logline, fantasy, comparable, looptest, scopecheck, failmodes, changelog, uiux | Focused design improvements |
-| Navigation | help, list, show | Workflow help, registry, or a command's requirements |
+| Walker additions | reverse (excavate/fromcode/recover), draft (rough/fulldraft), deck (slides), film (video/reel), status | GDD recovered from an existing codebase; one-pass rough draft to iterate on; slide deck + diagrams under a visuals contract; project state |
+| Navigation | help, list, show | Welcome menu, registry, or a command's spec and requirements |
 
-The supplied Zelda prompt contains 30 design commands; the public reference adds three navigation commands. Its “34 commands” heading does not match that inventory. A future adapter should generate counts and help from one registry.
+Thirty design commands come from upstream Zelda, five are Walker additions, three are navigation; `help` and `list` read the count from the registry rather than a header.
+
+## Three ways in
+
+- **Step by step** (`v1` → `g1`, interactive). Zelda argues, four human gates get signed in `design/DESIGN-STATUS.json`.
+- **Rough whole, then iterate** (`draft`). Every section written in one silent pass with `[ASSUMPTION]` tags and Zelda's notes appended; rerun any command to replace its section.
+- **From code** (`reverse --path <dir>`). Inventory the project, write `design/IMPLEMENTATION-MAP.md`, then a GDD where each claim is `[OBSERVED path:line]`, `[INFERRED]`, or `[MISSING]`. The missing items become the open-questions log; `v1` then fills in the intent code cannot carry.
+
+`silent` on any command skips questions and gates for that call only.
 
 ## Walker handoffs
 
@@ -54,4 +63,4 @@ These are natural-language requests an agent can handle with the prompt, not she
 
 ## Integration work still required
 
-Implement the command adapter, durable gate validation, safe project creation, Godot discovery, test/capture orchestration, and export checks before claiming an automated end-to-end system. Retain upstream Godogen attribution. Do not create host-specific skill directories in this source repository; any future skill installation belongs in the generated game project and must follow the source repository's editing rules.
+Gate validation is a convention the skill follows, not code that enforces it. Still unbuilt: a `walker gdd` shell adapter, Godot discovery and test/capture orchestration tied to T-xx ids, and export checks. Retain upstream Godogen attribution. The skill source lives in `gdd/`; `publish.sh` is the only thing that creates a `.claude/skills/` or `.agents/skills/` directory, and only in the target repo.

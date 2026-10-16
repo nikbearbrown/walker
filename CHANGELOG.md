@@ -1,4 +1,10 @@
 # Changelog
+## 2026-09-18
+
+- Added `gdd/`, the Zelda GDD skill, and publish it beside `asset-gen`. Upstream Zelda persona, 30 design commands as a `commands.yaml` registry with one spec file each, `silent` as a per-command flag, and three Walker additions: `reverse` (GDD from an existing codebase with OBSERVED/INFERRED/MISSING provenance), `draft` (one-pass rough GDD to iterate), `deck` (slides + SVG diagrams under a visuals contract that also binds draft/reverse/g1), `film` (handoff to the brutalist.art godot-gdd film skill), `status`.
+- `publish.sh` renders `${GDD_SKILL_COMMAND}` and `${GDD_SKILL_DIR}`; the runtime manifest points builds at `design/GDD.md`.
+- `prompts/zelda-gdd.md` is superseded by the skill and kept as prose.
+
 
 **2026-07-02 — Docs-only runtime**
 - Replaced the multi-stage skill pipeline with a thin runtime: a single engine-agnostic manifest (`prompts/runtime.md`), a one-page per-engine guide, and the cross-engine `asset-gen` skill. The model plans, scaffolds, and decomposes the work itself.

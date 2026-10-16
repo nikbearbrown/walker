@@ -6,8 +6,9 @@
 #   ./publish.sh --engine godot|bevy|babylon --agent claude|codex <dir> [--force]
 #
 # A published repo carries only docs: the runtime manifest (CLAUDE.md / AGENTS.md),
-# a per-engine guide (<engine>.md), and the asset-gen skill. The agent scaffolds
-# the game itself from the engine guide — no project scaffold is shipped.
+# a per-engine guide (<engine>.md), and two skills: asset-gen and gdd (Zelda).
+# The agent scaffolds the game itself from the engine guide — no project scaffold
+# is shipped.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -60,17 +61,20 @@ case "$AGENT" in
         SKILLS_DIR_REL=".claude/skills"
         AGENT_NAME="Claude"
         ASSET_SKILL_COMMAND="/asset-gen"
+        GDD_SKILL_COMMAND="/gdd"
         ;;
     codex)
         MANIFEST="AGENTS.md"
         SKILLS_DIR_REL=".agents/skills"
         AGENT_NAME="Codex"
         ASSET_SKILL_COMMAND="\$asset-gen"
+        GDD_SKILL_COMMAND="\$gdd"
         ;;
     *) echo "error: --agent must be claude or codex" >&2; usage; exit 1 ;;
 esac
 
 ASSET_GEN_SKILL_DIR="$SKILLS_DIR_REL/asset-gen"
+GDD_SKILL_DIR="$SKILLS_DIR_REL/gdd"
 ENGINE_GUIDE_FILE="$ENGINE.md"
 
 if [ -z "$OUT" ]; then
@@ -92,14 +96,17 @@ trap 'rm -rf "$TMP"' EXIT
 
 echo "Publishing $ENGINE/$AGENT to: $TARGET"
 
-# --- Skills: only the asset-gen skill ---
-mkdir -p "$TMP/skills/asset-gen"
+# --- Skills: asset-gen and gdd ---
+mkdir -p "$TMP/skills/asset-gen" "$TMP/skills/gdd"
 rsync -a --delete --exclude='__pycache__/' "$REPO_ROOT/asset-gen/" "$TMP/skills/asset-gen/"
+rsync -a --delete --exclude='__pycache__/' "$REPO_ROOT/gdd/" "$TMP/skills/gdd/"
 
 python3 "$HELPERS/render_dir.py" "$TMP/skills" \
     "AGENT_NAME=$AGENT_NAME" \
     "ASSET_GEN_SKILL_DIR=$ASSET_GEN_SKILL_DIR" \
     "ASSET_SKILL_COMMAND=$ASSET_SKILL_COMMAND" \
+    "GDD_SKILL_DIR=$GDD_SKILL_DIR" \
+    "GDD_SKILL_COMMAND=$GDD_SKILL_COMMAND" \
     "RUNTIME_ASSET_DIR=$RUNTIME_ASSET_DIR"
 
 if [ "$AGENT" = "codex" ]; then
@@ -108,7 +115,7 @@ fi
 
 mkdir -p "$TARGET/$SKILLS_DIR_REL"
 rsync -a --delete "$TMP/skills/" "$TARGET/$SKILLS_DIR_REL/"
-echo "Installed asset-gen skill"
+echo "Installed asset-gen and gdd skills"
 
 # --- Manifest: the runtime process doc ---
 MANIFEST_TMP="$TMP/manifest"
@@ -117,7 +124,8 @@ cp "$REPO_ROOT/prompts/runtime.md" "$MANIFEST_TMP/$MANIFEST"
 python3 "$HELPERS/render_dir.py" "$MANIFEST_TMP" \
     "ENGINE_NAME=$ENGINE_DISPLAY" \
     "ENGINE_GUIDE_FILE=$ENGINE_GUIDE_FILE" \
-    "ASSET_SKILL_COMMAND=$ASSET_SKILL_COMMAND"
+    "ASSET_SKILL_COMMAND=$ASSET_SKILL_COMMAND" \
+    "GDD_SKILL_COMMAND=$GDD_SKILL_COMMAND"
 cp "$MANIFEST_TMP/$MANIFEST" "$TARGET/$MANIFEST"
 echo "Created $MANIFEST"
 

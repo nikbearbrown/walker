@@ -10,10 +10,12 @@ This repository is not a published game repo. It is the source that `publish.sh`
 ## Source Layout
 
 - `prompts/runtime.md` — the engine-agnostic runtime manifest text
-- `asset-gen/` — the asset-generation skill (CLI tools + docs), the one skill every published repo carries
+- `asset-gen/` — the asset-generation skill (CLI tools + docs)
+- `gdd/` — the Zelda GDD skill: `persona.md`, `commands.yaml` registry, one spec per command in `commands/`, `templates/` for a fresh `design/` folder. Both skills ship in every published repo
 - `engines/babylon.md`, `engines/godot.md`, `engines/bevy.md` — per-engine guides (stack, project sketch, capture recipe, silent-failure traps)
 - `publish.sh` — renders a runtime repo with `--engine {godot,bevy,babylon}`, `--agent {claude,codex}`
 - `scripts/` — render helpers: `render_dir.py` (token substitution), `generate_codex_metadata.py` (Codex `openai.yaml`)
+- `BLENDER.md` + `scripts/blender/` — portable best practices for any agent building game assets in Blender (naming, rigging, export, verification), with a validator and round-trip script. Not rendered by `publish.sh`
 
 ## Editing Rules
 
