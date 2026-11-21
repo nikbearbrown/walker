@@ -1,6 +1,6 @@
 # Zelda GDD command registry. Single source of truth for help/list/show and
 # the phase-gate check. One entry per command; aliases resolve to the id.
-# Design commands: 30 · Walker additions: 5 · Navigation: 3
+# Design commands: 32 · Walker additions: 5 · Navigation: 3
 
 phases:
   vision: Vision
@@ -14,8 +14,8 @@ phases:
 
 gates:
   vision: {signed_after: v4, required_by: [s1, s2, s3, s4]}
-  systems: {signed_after: s4, required_by: [w1, w2, w3]}
-  world: {signed_after: w3, required_by: [p1, p2, p3, p4]}
+  systems: {signed_after: s4, required_by: [w1, w2, w3, w4, w5]}
+  world: {signed_after: w5, required_by: [p1, p2, p3, p4]}
   scope: {signed_after: p4, required_by: [g1, tasks]}
 
 commands:
@@ -96,6 +96,20 @@ commands:
     output: "design/sections/11-characters.md"
     spec: commands/w3.md
     summary: "Each character passes two tests: (1) what does it GIVE the player,"
+  - id: w4
+    aliases: [art]
+    phase: world
+    gate: systems
+    output: "design/sections/11b-art.md"
+    spec: commands/w4.md
+    summary: "Art direction: style and camera, readability, palette, references, the art itself, sources and licenses"
+  - id: w5
+    aliases: [audio, sound]
+    phase: world
+    gate: systems
+    output: "design/sections/11c-audio.md"
+    spec: commands/w5.md
+    summary: "Sound and music: what each effect tells the player, music states, playing muted, mix, sources and licenses"
   - id: p1
     aliases: [features]
     phase: scope
@@ -137,7 +151,7 @@ commands:
     gate: scope
     output: "design/GDD.md"
     spec: commands/g1.md
-    summary: "Completeness check, then compile. 16-section structure: metadata / vision summary /"
+    summary: "Completeness check, then compile. 18-section structure: metadata / vision summary /"
   - id: g2
     aliases: [critique]
     phase: build

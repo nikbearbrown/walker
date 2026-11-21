@@ -1,4 +1,8 @@
 # Changelog
+## 2026-11-20
+
+- `gdd/` covers what a game looks and sounds like: `w4` (`art`) writes `design/sections/11b-art.md` (style, readability, palette, references, the real art labelled capture / mock-up / reference, sources and licenses, consistency rules) and `w5` (`audio`, `sound`) writes `design/sections/11c-audio.md` (what each sound effect tells the player, music states, playing muted, mix, sources and licenses). The compiled GDD has eighteen sections, the world gate is signed after `w5`, and existing section file names are unchanged. Upstream Zelda (`bear-brown-tools/skills/game-design-doc`) has the same two commands.
+
 ## 2026-09-18
 
 - Added `gdd/`, the Zelda GDD skill, and publish it beside `asset-gen`. Upstream Zelda persona, 30 design commands as a `commands.yaml` registry with one spec file each, `silent` as a per-command flag, and three Walker additions: `reverse` (GDD from an existing codebase with OBSERVED/INFERRED/MISSING provenance), `draft` (one-pass rough GDD to iterate), `deck` (slides + SVG diagrams under a visuals contract that also binds draft/reverse/g1), `film` (handoff to the brutalist.art godot-gdd film skill), `status`.

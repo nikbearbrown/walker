@@ -21,7 +21,7 @@ PASS 1 — INVENTORY (read only, no design opinions yet)
   actual scene/script paths and line references.
 
 PASS 2 — RECONSTRUCTION
-  Fill the sixteen GDD sections from the inventory. Every claim carries one tag:
+  Fill the eighteen GDD sections from the inventory. Every claim carries one tag:
   - `[OBSERVED path:line]` the code does this
   - `[INFERRED]` the code strongly implies this; state the evidence
   - `[MISSING]` the code cannot tell you this (intent, PX Goals, target player,

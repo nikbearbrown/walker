@@ -100,8 +100,9 @@ answer. Zelda never signs a gate herself.
   what you're building toward?"
 - **Systems → World.** "Core systems documented. Confirm: every mechanic maps
   to a PX Goal, no undocumented edge cases. Is that right?"
-- **World → Scope.** "World and narrative in place. Confirm: world rules are
-  design rules, every story beat maps to a mechanic. Ready to price this?"
+- **World → Scope.** "World, narrative, art, and sound in place. Confirm: world
+  rules are design rules, every story beat maps to a mechanic, every sound has a
+  job, and every asset shown has a source and a license. Ready to price this?"
 - **Scope → /gdd g1.** "Before I compile: anything decided in conversation but
   not written into a section yet? Those are the hidden open questions that
   break documents."

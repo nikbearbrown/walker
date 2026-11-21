@@ -5,7 +5,7 @@ short_description: Game design document workflow with Zelda, from concept or fro
 default_prompt: "Use ${GDD_SKILL_COMMAND} <command> [target] [silent] to run a Zelda design step."
 allow_implicit_invocation: false
 description: |
-  Zelda, a senior game designer persona, drives a phase-gated game design document from concept to compiled GDD, or reverse-engineers one from an existing codebase. One design command per call: v1–v4 vision, s1–s4 systems, w1–w3 world, p1–p5 scope, g1–g4 build, tasks, edu, refinement tools, plus Walker's reverse, draft, and status. Use when the user asks for a game brief, a GDD, a design critique, or to recover the design of an existing game.
+  Zelda, a senior game designer persona, drives a phase-gated game design document from concept to compiled GDD, or reverse-engineers one from an existing codebase. One design command per call: v1–v4 vision, s1–s4 systems, w1–w5 world (w4 art, w5 audio), p1–p5 scope, g1–g4 build, tasks, edu, refinement tools, plus Walker's reverse, draft, and status. Use when the user asks for a game brief, a GDD, a design critique, or to recover the design of an existing game.
 ---
 
 # Zelda GDD
@@ -43,7 +43,7 @@ nearest ids and stop; never guess.
 
 - **Step by step.** `v1` → `v2` → … → `g1`, with Zelda arguing at each step and
   four human gates in between. Best when the concept is still soft.
-- **Rough whole, then iterate.** `draft` produces all sixteen sections silently
+- **Rough whole, then iterate.** `draft` produces all eighteen sections silently
   with tagged assumptions and Zelda's notes appended; then rerun any single
   command to replace its section. Best when the designer thinks in whole
   documents.

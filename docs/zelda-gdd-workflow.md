@@ -14,15 +14,15 @@ Proposed command surfaces are `/gdd <command>` in an agent session and `walker g
 |---|---|---|
 | Vision | intake/v1, pillars/v2, loop/v3, px/v4 | Brief, design pillars, decisions, experience goals |
 | Systems | mechanics/s1, systems/s2, progression/s3, edge/s4 | Behavioral rules, state/dependency models, edge cases |
-| World | world/w1, narrative/w2, characters/w3 | Gameplay-relevant setting and story, or reasoned N/A |
+| World | world/w1, narrative/w2, characters/w3, art/w4, audio/w5 (sound) | Gameplay-relevant setting and story, art direction, sound and music, or reasoned N/A |
 | Scope | features/p1, outofscope/p2, technical/p3, risks/p4, openlog/p5 | Bounded MVP, engine contract, risks, decision log |
-| Compilation/review | fulldoc/g1, critique/g2, onepager/g3, newmember/g4 | Sixteen-section GDD and targeted review |
+| Compilation/review | fulldoc/g1, critique/g2, onepager/g3, newmember/g4 | Eighteen-section GDD and targeted review |
 | Optional outputs | tasks, edu | Requested production tickets; opt-in educational audit |
 | Refinement | logline, fantasy, comparable, looptest, scopecheck, failmodes, changelog, uiux | Focused design improvements |
 | Walker additions | reverse (excavate/fromcode/recover), draft (rough/fulldraft), deck (slides), film (video/reel), status | GDD recovered from an existing codebase; one-pass rough draft to iterate on; slide deck + diagrams under a visuals contract; project state |
 | Navigation | help, list, show | Welcome menu, registry, or a command's spec and requirements |
 
-Thirty design commands come from upstream Zelda, five are Walker additions, three are navigation; `help` and `list` read the count from the registry rather than a header.
+Thirty-two design commands come from upstream Zelda, five are Walker additions, three are navigation; `help` and `list` read the count from the registry rather than a header.
 
 ## Three ways in
 
@@ -56,7 +56,7 @@ A future implementation map should connect each feature ID to actual scene/scrip
 These are natural-language requests an agent can handle with the prompt, not shell commands:
 
 - “Read Zelda's Walker instructions. Turn this concept into a Godot game brief; ask only what materially changes the game.”
-- “Expand the brief into the sixteen-section GDD. Label assumptions, specify failure/reset rules, and map mechanics to acceptance tests.”
+- “Expand the brief into the eighteen-section GDD. Label assumptions, specify failure/reset rules, and map mechanics to acceptance tests.”
 - “Critique this GDD against the seven Zelda failure modes. Cite the actual sections; do not invent implementation evidence.”
 - “Compare these playtest observations with the GDD. Propose the smallest revision that addresses the problem.”
 - “Generate production tasks from the approved GDD with dependencies and acceptance criteria.” This last request explicitly authorizes task drafting, not execution.

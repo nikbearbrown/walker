@@ -8,7 +8,7 @@ than build section by section. Implies `silent`.
 
 Input: a concept paragraph, a brief, or a pasted pitch. Runs v1 → p5 internally
 with every unanswered intake question resolved by a tagged `[ASSUMPTION]`, writes
-all sixteen sections to `design/sections/`, compiles `design/GDD.md` with a
+all eighteen sections to `design/sections/`, compiles `design/GDD.md` with a
 version block marked `DRAFT`, and seeds `design/decisions.md` with every
 assumption as an open question.
 
