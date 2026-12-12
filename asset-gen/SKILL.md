@@ -102,6 +102,16 @@ result=$(python3 ${ASSET_GEN_SKILL_DIR}/tools/asset_gen.py image --prompt "..." 
 
 Generate independent images in parallel (multiple Bash calls in one message).
 
+## Ledger
+
+Every call that saves a file or spends money appends one JSON line to `design/asset-ledger.jsonl` under the working directory: time, command, path, provider, model, prompt, reference inputs, parameters, cost, and the error for a charged failure. It is the project's only record of where each generated asset came from and what was spent, and it survives context compaction — append-only, committed with the game, never hand-edited.
+
+```bash
+python3 ${ASSET_GEN_SKILL_DIR}/tools/asset_gen.py ledger    # free
+```
+
+prints the sources-and-licenses table for `/gdd w4` (one row per recorded file still on disk, with its cost including retries) and the total spend. License reads `UNKNOWN` until a person confirms the provider's terms; that goes in the GDD table, not the ledger.
+
 ## Visual pitfalls
 
 Generators and vision checks have weak spatial sense — verify from screenshots when it matters.

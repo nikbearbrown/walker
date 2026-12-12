@@ -15,7 +15,8 @@ PASS 1 — INVENTORY (read only, no design opinions yet)
   - scripts and the classes, exported vars, signals they declare
   - input actions (`[input]` in project.godot or equivalent), collision layers
   - resources, save/load code, scene-transition code
-  - assets by category with counts and maturity guess (L0–L4)
+  - assets by category with counts and maturity guess (L0–L4); when
+    `design/asset-ledger.jsonl` exists, `python3 ${ASSET_GEN_SKILL_DIR}/tools/asset_gen.py ledger`
   - README, docs, comments, TODOs, and `git log --oneline` for design history
   Write `design/IMPLEMENTATION-MAP.md`: one row per discovered feature with its
   actual scene/script paths and line references.
