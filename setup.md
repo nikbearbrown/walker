@@ -82,6 +82,8 @@ pip install -r asset-gen/tools/requirements.txt
 pip install google-genai
 ```
 
+On macOS the requirements file installs CPU `onnxruntime` (CoreML-capable) instead of the NVIDIA GPU packages `onnxruntime-gpu` and `nvidia-cudnn-cu12`.
+
 In a published game repo, the same asset-generation requirements file lives at:
 
 - `.claude/skills/asset-gen/tools/requirements.txt` for Claude Code
