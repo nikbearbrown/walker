@@ -8,8 +8,10 @@ Subcommands:
   rig       Convert a PNG to a rigged biped GLB (preset + 25¢)
   retarget  Apply a biped preset animation to a rigged GLB (10¢)
   resume    Resume a timed-out Tripo3D job (glb/rig/retarget) from its sidecar — no extra cost
+  ledger    Print the sources table and total spend from design/asset-ledger.jsonl
 
-Output: JSON to stdout. Progress to stderr.
+Output: JSON to stdout (`ledger` prints Markdown). Progress to stderr.
+Every call that saves a file or spends money appends a record to the ledger.
 """
 
 import argparse
@@ -25,7 +27,9 @@ from google import genai
 from google.genai import types
 from PIL import Image
 
+import ledger
 from tripo3d import (
+    MODEL_V31,
     create_image_to_model_task,
     create_prerigcheck_task,
     create_retarget_task,
@@ -58,6 +62,9 @@ RIG_COST_CENTS = 25
 RETARGET_COST_CENTS = 10
 
 
+_ARGS: argparse.Namespace | None = None  # the running command, for its ledger record
+
+
 def result_json(ok: bool, path: str | None = None, cost_cents: int = 0, error: str | None = None):
     d = {"ok": ok, "cost_cents": cost_cents}
     if path:
@@ -65,6 +72,36 @@ def result_json(ok: bool, path: str | None = None, cost_cents: int = 0, error: s
     if error:
         d["error"] = error
     print(json.dumps(d))
+    if _ARGS is not None and (ok or cost_cents):
+        ledger.append(_ledger_record(_ARGS, d))
+
+
+def _ledger_record(args, result: dict) -> dict:
+    """Provenance for one call: what made the file, from what, for how much."""
+    cmd = args.command
+    rec = {"command": cmd, "ok": result["ok"], "path": result.get("path") or args.output,
+           "cost_cents": result["cost_cents"]}
+    if cmd == "image":
+        rec |= {"provider": "Google" if args.model == "gemini" else "xAI",
+                "model": GEMINI_MODEL if args.model == "gemini" else GROK_MODEL,
+                "prompt": args.prompt, "refs": [args.image] if args.image else [],
+                "params": {"size": args.size, "aspect_ratio": args.aspect_ratio}}
+    elif cmd == "video":
+        rec |= {"provider": "xAI", "model": VIDEO_MODEL, "prompt": args.prompt, "refs": [args.image],
+                "params": {"duration": args.duration, "resolution": args.resolution}}
+    elif cmd in ("glb", "rig"):
+        rec |= {"provider": "Tripo3D",
+                "model": f"tripo3d {MODEL_V31}" + (" + animate_rig biped" if cmd == "rig" else ""),
+                "refs": [args.image],
+                "params": {"quality": args.quality, "pbr": args.pbr, "face_limit": args.face_limit}}
+    elif cmd == "retarget":
+        rec |= {"provider": "Tripo3D", "model": "tripo3d animate_retarget", "refs": [args.rigged],
+                "params": {"animation": args.animation}}
+    elif cmd == "resume":
+        rec["provider"] = "Tripo3D"
+    if result.get("error"):
+        rec["error"] = result["error"]
+    return rec
 
 
 # --- Image backends ---
@@ -377,7 +414,8 @@ def cmd_rig(args):
         rig_result = poll_task(rig_id)
         download_model(rig_result, output)
     except TimeoutError as e:
-        result_json(False, error=f"{e}. {_resume_hint(output)}", cost_cents=0)
+        charged = total_cost if "animate_rig_task_id" in sidecar else preset["cost_cents"]
+        result_json(False, error=f"{e}. {_resume_hint(output)}", cost_cents=charged)
         sys.exit(1)
     except Exception as e:
         result_json(False, error=str(e))
@@ -521,7 +559,16 @@ def cmd_resume(args):
     result_json(True, path=str(output), cost_cents=0)
 
 
+def cmd_ledger(args):
+    path = Path(args.ledger)
+    if not path.exists():
+        print(f"No ledger at {path}: nothing has been generated from this directory.", file=sys.stderr)
+        sys.exit(1)
+    print(ledger.render(ledger.read(path)))
+
+
 def main():
+    global _ARGS
     parser = argparse.ArgumentParser(description="Asset Generator — images (Gemini / xAI Grok) and GLBs (Tripo3D)")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -578,7 +625,13 @@ def main():
     p_res.add_argument("-o", "--output", required=True, help="Output path whose .tripo.json sidecar holds the pending task id(s)")
     p_res.set_defaults(func=cmd_resume)
 
+    p_led = sub.add_parser("ledger", help="Print the sources table and total spend from the asset ledger (free)")
+    p_led.add_argument("--ledger", default=str(ledger.LEDGER_PATH), help=f"Ledger file. Default: {ledger.LEDGER_PATH}")
+    p_led.set_defaults(func=cmd_ledger)
+
     args = parser.parse_args()
+    if args.command != "ledger":
+        _ARGS = args
     args.func(args)
 
 

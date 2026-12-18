@@ -31,8 +31,9 @@ nearest ids and stop; never guess.
 2. Resolve the command in `${GDD_SKILL_DIR}/commands.yaml`; read
    `${GDD_SKILL_DIR}/commands/<id>.md`.
 3. Read the project's `design/` folder if it exists: `GAME-BRIEF.md`,
-   `sections/*.md`, `decisions.md`, `DESIGN-STATUS.json`. If it does not exist and
-   the command writes files, create it from `${GDD_SKILL_DIR}/templates/`.
+   `sections/*.md`, `decisions.md`, `DESIGN-STATUS.json`. If `DESIGN-STATUS.json`
+   does not exist and the command writes files, create the missing files from
+   `${GDD_SKILL_DIR}/templates/`.
 4. Check the gate named in the spec against `DESIGN-STATUS.json`. Interactive and
    unsigned: ask the gate question from `persona.md` and stop. `silent`: proceed
    and note it in the output header.
