@@ -15,6 +15,7 @@ This repository is not a published game repo. It is the source that `publish.sh`
 - `engines/babylon.md`, `engines/godot.md`, `engines/bevy.md` — per-engine guides (stack, project sketch, capture recipe, silent-failure traps)
 - `publish.sh` — renders a runtime repo with `--engine {godot,bevy,babylon}`, `--agent {claude,codex}`
 - `scripts/` — render helpers: `render_dir.py` (token substitution), `generate_codex_metadata.py` (Codex `openai.yaml`)
+- `blender-character-prep/` and `blender-pose-animation/` — optional portable Blender character and motion skills; local-first, not automatically rendered
 - `BLENDER.md` + `scripts/blender/` — portable best practices for any agent building game assets in Blender (naming, rigging, export, verification), with a validator and round-trip script. Not rendered by `publish.sh`
 
 ## Editing Rules

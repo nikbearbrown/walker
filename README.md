@@ -70,10 +70,25 @@ Asset-generation tools can call paid services. They are optional, require your
 own credentials, and must not be run without approval for the associated spend.
 Never commit credentials.
 
+## Optional Blender character skills
+
+For a stylized character or puppet, use the [character preparation skill](blender-character-prep/SKILL.md)
+to select and prepare a mesh, then [rigging and pose animation](blender-pose-animation/SKILL.md)
+to prove the controls and motion. Both are portable, local-first workflows;
+see their source notes and synthetic Blender smoke test. The existing
+[game asset contract](BLENDER.md) remains authoritative for Walker's engine export.
+
+Copy the two directories into the **target project's** `.claude/skills/` or
+`.agents/skills/` if you want the host agent to load them as optional skills.
+Or point Claude Code at the two SKILL.md files directly. No additional paid
+services, MCP installations or publisher invocation are needed.
+
 ## Repository map
 
 | Path | Purpose |
 | --- | --- |
+| [blender-character-prep/](blender-character-prep/) | Character geometry, topology and approval |
+| [blender-pose-animation/](blender-pose-animation/) | Rigging, motion and synthetic validation |
 | [asset-gen/](asset-gen/) | Reusable asset-generation skill, tools, requirements |
 | [engines/](engines/) | Engine-specific runtime guidance |
 | [prompts/](prompts/) | Runtime manifest and Zelda/GDD authoring prompt |
