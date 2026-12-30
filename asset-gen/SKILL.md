@@ -81,15 +81,21 @@ victory_celebration volleyball wait walk warm_up wave_goodbye_01/02
 ### Tripo3D operations (important — avoids double-charging)
 
 - Jobs routinely sit at 99% with empty output for minutes. Let the default timeout run.
-- A timeout in `glb`/`rig`/`retarget` does **not** mean server failure. The task id is already saved in the `<output>.tripo.json` sidecar. **Do not resubmit — that double-charges.** Resume for free instead:
+- A timeout in `glb`/`rig`/`retarget` does **not** mean server failure. The task id is already saved in the `<output>.tripo.json` sidecar. **Do not resubmit — that double-charges.** Resume instead:
   ```bash
   python3 ${ASSET_GEN_SKILL_DIR}/tools/asset_gen.py resume -o model.glb
   ```
-  Safe to re-run; it no-ops once complete. Delete the sidecar to force a cold start.
+  Finished steps are never charged twice; a `rig` that stopped before its rigging step pays that step's 25¢ on resume. If a job was killed before reporting, resume also records its charge. Safe to re-run; it no-ops once complete. Delete the sidecar to force a cold start.
 
 ## Costs
 
 Each generation costs real money, so confirm with the user before generating. Quick reference: texture/simple sprite (Grok) 2¢ · character/ref (Gemini 1K) 7¢ · background 2¢ (Grok) or 10¢ (Gemini 2K) · full 3D asset 37¢ (7¢ image + 30¢ GLB) · rigged character walk/idle/attack ≈ 92¢.
+
+### Budget
+
+The user can cap spend with `ASSET_GEN_BUDGET_CENTS` (e.g. `200`), set next to their API keys. A paid call that would take the ledger's total over it is refused before anything is charged, with `Budget: this call costs 7¢; 195¢ of 200¢ spent, 5¢ left.` The `ledger` command shows what is left; `resume` is never refused.
+
+The budget is the user's decision. When a call is refused, stop generating and ask them: never set, raise or unset the variable, edit or move the ledger, or run from another directory to get past it. Calls running in parallel can each pass the check before the others are recorded, so go one at a time when little is left.
 
 ## Output and logging
 

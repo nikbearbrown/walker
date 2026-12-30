@@ -137,6 +137,7 @@ Set in environment:
 - `GOOGLE_API_KEY` — Gemini image generation
 - `XAI_API_KEY` — xAI Grok image/video generation
 - `TRIPO3D_API_KEY` — image-to-3D conversion
+- `ASSET_GEN_BUDGET_CENTS` — optional spend cap in cents (`200` = $2.00); paid calls that would go over it are refused
 
 ## Verify Rendering
 

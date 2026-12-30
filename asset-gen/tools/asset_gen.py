@@ -7,17 +7,20 @@ Subcommands:
   glb       Convert a PNG to a static GLB (30¢ default, 60¢ hd)
   rig       Convert a PNG to a rigged biped GLB (preset + 25¢)
   retarget  Apply a biped preset animation to a rigged GLB (10¢)
-  resume    Resume a timed-out Tripo3D job (glb/rig/retarget) from its sidecar — no extra cost
+  resume    Resume a timed-out Tripo3D job (glb/rig/retarget) from its sidecar; never re-buys a finished step
   ledger    Print the sources table and total spend from design/asset-ledger.jsonl
 
 Output: JSON to stdout (`ledger` prints Markdown). Progress to stderr.
 Every call that saves a file or spends money appends a record to the ledger.
+ASSET_GEN_BUDGET_CENTS, if set, refuses a paid call that would take the ledger's
+total over it.
 """
 
 import argparse
 import base64
 import io
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -30,6 +33,7 @@ from PIL import Image
 import ledger
 from tripo3d import (
     MODEL_V31,
+    TaskFailed,
     create_image_to_model_task,
     create_prerigcheck_task,
     create_retarget_task,
@@ -76,6 +80,40 @@ def result_json(ok: bool, path: str | None = None, cost_cents: int = 0, error: s
         ledger.append(_ledger_record(_ARGS, d))
 
 
+BUDGET_VAR = "ASSET_GEN_BUDGET_CENTS"
+
+
+def _budget_cents() -> int | None:
+    """The user's spend budget, or None when unset. Raises ValueError if it is not whole cents."""
+    raw = os.environ.get(BUDGET_VAR, "").strip()
+    if not raw:
+        return None
+    if not raw.isdecimal():
+        raise ValueError(f"{BUDGET_VAR} must be a whole number of cents (200 = $2.00), got {raw!r}")
+    return int(raw)
+
+
+def _check_budget(cost: int) -> None:
+    """Exit before a paid call that would take recorded spend over the budget.
+
+    Parallel calls can each pass before either is recorded, so spend can overshoot
+    by at most the price of the calls in flight.
+    """
+    try:
+        budget = _budget_cents()
+        if budget is None:
+            return
+        spent = ledger.spent(ledger.read()) if ledger.LEDGER_PATH.exists() else 0
+    except (OSError, ValueError) as e:
+        result_json(False, error=f"Budget check failed, no call made: {e}")
+        sys.exit(1)
+    if spent + cost > budget:
+        result_json(False, error=(
+            f"Budget: this call costs {cost}¢; {spent}¢ of {budget}¢ spent, {max(budget - spent, 0)}¢ left. "
+            f"Ask the user to raise {BUDGET_VAR}."))
+        sys.exit(1)
+
+
 def _ledger_record(args, result: dict) -> dict:
     """Provenance for one call: what made the file, from what, for how much."""
     cmd = args.command
@@ -99,6 +137,10 @@ def _ledger_record(args, result: dict) -> dict:
                 "params": {"animation": args.animation}}
     elif cmd == "resume":
         rec["provider"] = "Tripo3D"
+        try:
+            rec |= _read_sidecar(Path(args.output)).get("source", {})
+        except (OSError, ValueError):
+            pass
     if result.get("error"):
         rec["error"] = result["error"]
     return rec
@@ -159,31 +201,35 @@ def _generate_gemini(args, output: Path, cost: int):
         contents.append(types.Part.from_bytes(data=ref_path.read_bytes(), mime_type=_mime_for_image(ref_path)))
     contents.append(args.prompt)
 
-    client = genai.Client()
-    response = client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=contents,
-        config=config,
-    )
+    charged = 0
+    try:
+        client = genai.Client()
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=contents,
+            config=config,
+        )
 
-    if response.parts is None:
-        reason = "unknown"
-        if response.candidates and response.candidates[0].finish_reason:
-            reason = response.candidates[0].finish_reason
-        result_json(False, error=f"Generation blocked (reason: {reason})")
+        if response.parts is None:
+            reason = "unknown"
+            if response.candidates and response.candidates[0].finish_reason:
+                reason = response.candidates[0].finish_reason
+            result_json(False, error=f"Generation blocked (reason: {reason})")
+            sys.exit(1)
+
+        data = next((p.inline_data.data for p in response.parts if p.inline_data is not None), None)
+        if data is None:
+            result_json(False, error="No image returned")
+            sys.exit(1)
+        charged = cost
+        # Re-encode as real PNG (Gemini may return JPEG data)
+        Image.open(io.BytesIO(data)).save(output, format="PNG")
+    except Exception as e:
+        result_json(False, error=str(e), cost_cents=charged)
         sys.exit(1)
 
-    for part in response.parts:
-        if part.inline_data is not None:
-            # Re-encode as real PNG (Gemini may return JPEG data)
-            img = Image.open(io.BytesIO(part.inline_data.data))
-            img.save(output, format="PNG")
-            print(f"Saved: {output}", file=sys.stderr)
-            result_json(True, path=str(output), cost_cents=cost)
-            return
-
-    result_json(False, error="No image returned")
-    sys.exit(1)
+    print(f"Saved: {output}", file=sys.stderr)
+    result_json(True, path=str(output), cost_cents=cost)
 
 
 def _generate_grok(args, output: Path, cost: int):
@@ -195,6 +241,7 @@ def _generate_grok(args, output: Path, cost: int):
             sys.exit(1)
         image_url = _image_data_uri(ref_path)
 
+    charged = 0
     try:
         client = xai_sdk.Client()
         resp = client.image.sample(
@@ -204,11 +251,12 @@ def _generate_grok(args, output: Path, cost: int):
             aspect_ratio=args.aspect_ratio,
             resolution=args.size.lower(),
         )
+        charged = cost
         # xAI returns JPEG; convert to real PNG
         img = Image.open(io.BytesIO(resp.image))
         img.save(output, format="PNG")
     except Exception as e:
-        result_json(False, error=str(e))
+        result_json(False, error=str(e), cost_cents=charged)
         sys.exit(1)
 
     print(f"Saved: {output}", file=sys.stderr)
@@ -230,6 +278,8 @@ def cmd_image(args):
             sys.exit(1)
         cost = GROK_COST
 
+    _check_budget(cost)
+
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
 
@@ -246,6 +296,8 @@ def cmd_image(args):
 
 def cmd_video(args):
     cost = args.duration * VIDEO_COST_PER_SEC
+    _check_budget(cost)
+
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
 
@@ -257,6 +309,8 @@ def cmd_video(args):
     print(f"Generating {args.duration}s video ({args.resolution})...", file=sys.stderr)
     image_url = _image_data_uri(image_path)
 
+    charged = 0
+    url = None
     try:
         client = xai_sdk.Client()
         resp = client.video.generate(
@@ -267,13 +321,18 @@ def cmd_video(args):
             aspect_ratio="1:1",
             resolution=args.resolution,
         )
+        charged = cost
+        url = resp.url
         # Download MP4
         print("  Downloading video...", file=sys.stderr)
-        dl = requests.get(resp.url, timeout=120)
+        dl = requests.get(url, timeout=120)
         dl.raise_for_status()
         output.write_bytes(dl.content)
     except Exception as e:
-        result_json(False, error=str(e))
+        if isinstance(e, TimeoutError):
+            charged = cost  # accepted and still rendering on the server
+        hint = f". The video is paid for; download it from {url}" if url else ""
+        result_json(False, error=f"{e}{hint}", cost_cents=charged)
         sys.exit(1)
 
     print(f"Saved: {output}", file=sys.stderr)
@@ -302,8 +361,54 @@ def _resolve_preset(name: str) -> dict:
     return QUALITY_PRESETS[name]
 
 
-def _resume_hint(output: Path) -> str:
-    return f"Task is still processing on the server. Resume (no extra cost) with: asset_gen.py resume -o {output}"
+def _new_sidecar(args, **fields) -> dict:
+    """`source` lets a resume record provenance if the first process died before writing any."""
+    rec = _ledger_record(args, {"ok": False, "cost_cents": 0})
+    return {**fields, "status": "pending", "recorded_cents": 0,
+            "source": {k: rec[k] for k in ("model", "refs", "params")}}
+
+
+def _charged_cents(sidecar: dict) -> int:
+    """What Tripo3D has charged for this job: every accepted task except a failed one, which it refunds."""
+    prices = {
+        "image_to_model_task_id": QUALITY_PRESETS[sidecar.get("preset", "default")]["cost_cents"],
+        "animate_rig_task_id": RIG_COST_CENTS,
+        "animate_retarget_task_id": RETARGET_COST_CENTS,
+    }
+    if sidecar.get("kind") == "anim":
+        del prices["animate_rig_task_id"]  # the source rig, charged to its own job
+    return sum(cents for key, cents in prices.items()
+               if sidecar.get(key) and sidecar[key] != sidecar.get("failed_task_id"))
+
+
+def _settle(output: Path, sidecar: dict) -> int:
+    """Cents charged but not yet in the ledger; marks them recorded, so each charge is reported once."""
+    charged = _charged_cents(sidecar)
+    due = max(charged - sidecar.get("recorded_cents", 0), 0)
+    if charged or "failed_task_id" in sidecar:
+        sidecar["recorded_cents"] = sidecar.get("recorded_cents", 0) + due
+        try:
+            _write_sidecar(output, sidecar)
+        except OSError as e:
+            print(f"WARNING: could not write {_sidecar_path(output)}: {e}", file=sys.stderr)
+    return due
+
+
+def _finish_task(output: Path, sidecar: dict) -> None:
+    sidecar["status"] = "complete"
+    cost = _settle(output, sidecar)
+    print(f"Saved: {output}", file=sys.stderr)
+    result_json(True, path=str(output), cost_cents=cost)
+
+
+def _fail_task(output: Path, sidecar: dict, e: Exception) -> None:
+    error = str(e)
+    if isinstance(e, TaskFailed):
+        sidecar["failed_task_id"] = e.task_id
+    elif _charged_cents(sidecar):
+        error += f". The submitted task is paid for; do not resubmit. Resume with: asset_gen.py resume -o {output}"
+    result_json(False, error=error, cost_cents=_settle(output, sidecar))
+    sys.exit(1)
 
 
 def cmd_glb(args):
@@ -313,6 +418,7 @@ def cmd_glb(args):
         sys.exit(1)
 
     preset = _resolve_preset(args.quality)
+    _check_budget(preset["cost_cents"])
 
     face_limit = args.face_limit if args.quality == "default" else preset["face_limit"]
 
@@ -321,12 +427,12 @@ def cmd_glb(args):
 
     print(f"Generating GLB (quality={args.quality}, pbr={args.pbr}, face_limit={face_limit})...", file=sys.stderr)
 
-    sidecar = {
-        "kind": "mesh",
-        "preset": args.quality,
-        "pbr": args.pbr,
-        "status": "pending",
-    }
+    sidecar = _new_sidecar(
+        args,
+        kind="mesh",
+        preset=args.quality,
+        pbr=args.pbr,
+    )
     try:
         task_id = create_image_to_model_task(
             image_path,
@@ -341,17 +447,10 @@ def cmd_glb(args):
 
         result = poll_task(task_id)
         download_model(result, output)
-    except TimeoutError as e:
-        result_json(False, error=f"{e}. {_resume_hint(output)}", cost_cents=preset["cost_cents"])
-        sys.exit(1)
     except Exception as e:
-        result_json(False, error=str(e))
-        sys.exit(1)
+        _fail_task(output, sidecar, e)
 
-    sidecar["status"] = "complete"
-    _write_sidecar(output, sidecar)
-    print(f"Saved: {output}", file=sys.stderr)
-    result_json(True, path=str(output), cost_cents=preset["cost_cents"])
+    _finish_task(output, sidecar)
 
 
 def cmd_rig(args):
@@ -362,6 +461,7 @@ def cmd_rig(args):
 
     preset = _resolve_preset(args.quality)
     total_cost = preset["cost_cents"] + RIG_COST_CENTS
+    _check_budget(total_cost)
 
     face_limit = args.face_limit if args.quality == "default" else preset["face_limit"]
 
@@ -370,13 +470,13 @@ def cmd_rig(args):
 
     print(f"Generating rigged GLB (quality={args.quality}, face_limit={face_limit})...", file=sys.stderr)
 
-    sidecar = {
-        "kind": "rig",
-        "preset": args.quality,
-        "pbr": args.pbr,
-        "rig_type": "biped",
-        "status": "pending",
-    }
+    sidecar = _new_sidecar(
+        args,
+        kind="rig",
+        preset=args.quality,
+        pbr=args.pbr,
+        rig_type="biped",
+    )
     try:
         gen_id = create_image_to_model_task(
             image_path,
@@ -403,7 +503,7 @@ def cmd_rig(args):
             result_json(False, error=(
                 f"Rig pipeline is biped-only; prerigcheck reported rig_type={rig_type!r}. "
                 f"Use `glb` for non-biped characters."
-            ), cost_cents=preset["cost_cents"])
+            ), cost_cents=_settle(output, sidecar))
             sys.exit(1)
 
         rig_id = create_rig_task(gen_id, rig_type="biped")
@@ -413,18 +513,10 @@ def cmd_rig(args):
         _write_sidecar(output, sidecar)
         rig_result = poll_task(rig_id)
         download_model(rig_result, output)
-    except TimeoutError as e:
-        charged = total_cost if "animate_rig_task_id" in sidecar else preset["cost_cents"]
-        result_json(False, error=f"{e}. {_resume_hint(output)}", cost_cents=charged)
-        sys.exit(1)
     except Exception as e:
-        result_json(False, error=str(e))
-        sys.exit(1)
+        _fail_task(output, sidecar, e)
 
-    sidecar["status"] = "complete"
-    _write_sidecar(output, sidecar)
-    print(f"Saved: {output}", file=sys.stderr)
-    result_json(True, path=str(output), cost_cents=total_cost)
+    _finish_task(output, sidecar)
 
 
 def cmd_retarget(args):
@@ -444,17 +536,19 @@ def cmd_retarget(args):
         result_json(False, error=f"Sidecar for {rigged} is not a rig output")
         sys.exit(1)
 
+    _check_budget(RETARGET_COST_CENTS)
+
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
 
     print(f"Retargeting ({args.animation})...", file=sys.stderr)
 
-    sidecar = {
-        "kind": "anim",
-        "animate_rig_task_id": rig_task_id,
-        "animation": args.animation,
-        "status": "pending",
-    }
+    sidecar = _new_sidecar(
+        args,
+        kind="anim",
+        animate_rig_task_id=rig_task_id,
+        animation=args.animation,
+    )
     try:
         task_id = create_retarget_task(rig_task_id, args.animation)
         print(f"  animate_retarget: {task_id}", file=sys.stderr)
@@ -462,17 +556,10 @@ def cmd_retarget(args):
         _write_sidecar(output, sidecar)
         result = poll_task(task_id)
         download_model(result, output)
-    except TimeoutError as e:
-        result_json(False, error=f"{e}. {_resume_hint(output)}", cost_cents=RETARGET_COST_CENTS)
-        sys.exit(1)
     except Exception as e:
-        result_json(False, error=str(e))
-        sys.exit(1)
+        _fail_task(output, sidecar, e)
 
-    sidecar["status"] = "complete"
-    _write_sidecar(output, sidecar)
-    print(f"Saved: {output}", file=sys.stderr)
-    result_json(True, path=str(output), cost_cents=RETARGET_COST_CENTS)
+    _finish_task(output, sidecar)
 
 
 def cmd_resume(args):
@@ -488,6 +575,8 @@ def cmd_resume(args):
         result_json(True, path=str(output), cost_cents=0)
         return
 
+    # Sidecars without the field had their submitted tasks recorded when they timed out.
+    sidecar.setdefault("recorded_cents", _charged_cents(sidecar))
     kind = sidecar.get("kind")
     output.parent.mkdir(parents=True, exist_ok=True)
 
@@ -518,7 +607,8 @@ def cmd_resume(args):
                 check_result = poll_task(check_id)
                 rt = check_result.get("output", {}).get("rig_type")
                 if rt != "biped":
-                    result_json(False, error=f"prerigcheck: rig_type={rt!r}; rig pipeline is biped-only")
+                    result_json(False, error=f"prerigcheck: rig_type={rt!r}; rig pipeline is biped-only",
+                                cost_cents=_settle(output, sidecar))
                     sys.exit(1)
                 rig_id = create_rig_task(gen_id, rig_type="biped")
                 print(f"  animate_rig: {rig_id}", file=sys.stderr)
@@ -546,17 +636,10 @@ def cmd_resume(args):
             result_json(False, error=f"Unknown sidecar kind: {kind!r}")
             sys.exit(1)
 
-    except TimeoutError as e:
-        result_json(False, error=f"{e}. Task still processing; retry resume.", cost_cents=0)
-        sys.exit(1)
     except Exception as e:
-        result_json(False, error=str(e))
-        sys.exit(1)
+        _fail_task(output, sidecar, e)
 
-    sidecar["status"] = "complete"
-    _write_sidecar(output, sidecar)
-    print(f"Saved: {output}", file=sys.stderr)
-    result_json(True, path=str(output), cost_cents=0)
+    _finish_task(output, sidecar)
 
 
 def cmd_ledger(args):
@@ -564,7 +647,16 @@ def cmd_ledger(args):
     if not path.exists():
         print(f"No ledger at {path}: nothing has been generated from this directory.", file=sys.stderr)
         sys.exit(1)
-    print(ledger.render(ledger.read(path)))
+    records = ledger.read(path)
+    print(ledger.render(records))
+    try:
+        budget = _budget_cents()
+    except ValueError as e:
+        print(f"WARNING: {e}", file=sys.stderr)
+        return
+    if budget is not None:
+        spent = ledger.spent(records)
+        print(f"Budget: {budget}¢ · spent {spent}¢ · left {max(budget - spent, 0)}¢")
 
 
 def main():
@@ -621,7 +713,7 @@ def main():
     p_rt.add_argument("-o", "--output", required=True, help="Output animated GLB path")
     p_rt.set_defaults(func=cmd_retarget)
 
-    p_res = sub.add_parser("resume", help="Resume a timed-out Tripo3D job from its sidecar (no extra cost)")
+    p_res = sub.add_parser("resume", help="Resume a timed-out Tripo3D job from its sidecar; never re-buys a finished step")
     p_res.add_argument("-o", "--output", required=True, help="Output path whose .tripo.json sidecar holds the pending task id(s)")
     p_res.set_defaults(func=cmd_resume)
 

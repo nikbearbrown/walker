@@ -44,6 +44,11 @@ def read(ledger: Path = LEDGER_PATH) -> list[dict]:
     return records
 
 
+def spent(records: list[dict]) -> int:
+    """Total recorded spend in cents."""
+    return sum(int(r.get("cost_cents") or 0) for r in records)
+
+
 def _cents(c: int) -> str:
     return f"{c}¢" if c < 100 else f"${c / 100:.2f}"
 
@@ -55,12 +60,11 @@ def _cell(value) -> str:
 def render(records: list[dict]) -> str:
     """Markdown sources table (one row per file) followed by the spend summary."""
     assets: dict[str, dict] = {}
-    total = 0
+    total = spent(records)
     paid_calls = 0
 
     for r in records:
         cost = int(r.get("cost_cents") or 0)
-        total += cost
         if cost:
             paid_calls += 1
         path = r.get("path")

@@ -20,6 +20,14 @@ API_BASE = "https://api.tripo3d.ai/v2/openapi"
 MODEL_V31 = "v3.1-20260211"
 
 
+class TaskFailed(RuntimeError):
+    """The task ended without a result; Tripo3D refunds these."""
+
+    def __init__(self, task_id: str, message: str):
+        super().__init__(message)
+        self.task_id = task_id
+
+
 def get_api_key() -> str:
     key = os.environ.get("TRIPO3D_API_KEY")
     if not key:
@@ -111,7 +119,9 @@ def poll_task(task_id: str, timeout: int = 600, interval: int = 5) -> dict:
         status = data["status"]
         if status == "success":
             return data
-        if status in ("failed", "cancelled", "unknown"):
+        if status in ("failed", "cancelled", "banned", "expired"):
+            raise TaskFailed(task_id, f"Task {task_id} {status}: {data}")
+        if status == "unknown":
             raise RuntimeError(f"Task {task_id} {status}: {data}")
         time.sleep(interval)
     raise TimeoutError(f"Task {task_id} timed out after {timeout}s")
